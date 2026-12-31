@@ -2,7 +2,7 @@
 
 ResQRoute is a student project with a Java Spring Boot backend and an HTML, CSS and JavaScript frontend.
 
-**Live demo**: https://muhammadadeenzeb15.github.io/RESQROUTE/?demo=1
+**Live demo**: https://muhammadadeenzeb15.github.io/Res-Q-Route/?demo=1
 
 The demo runs entirely in the browser, so it does not need the backend.
 

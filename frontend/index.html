@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResQRoute: community help on the map</title>
+<link rel="icon" type="image/png" href="resqroute-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<aside>
+    <div class="brand"><img src="resqroute-logo.png" alt="ResQRoute" width="44" height="44" style="flex:none; background:#fff; border-radius:10px; padding:4px; box-sizing:border-box;"><div><b>ResQRoute</b></div></div>
+  <nav aria-label="Sections">
+    <a href="#overview" class="on">🧭 Overview</a>
+    <a href="#network">🗺️ Network map</a>
+    <a href="#queue">🚨 Request queue <i id="navQueue">0</i></a>
+    <a href="#log">🚚 Deliveries <i id="navLog">0</i></a>
+    <a href="#centres">📦 Supply centres</a>
+    <a href="#lab">🔀 Algorithm lab</a>
+    <a href="#built">🧱 How it was built</a>
+    <a href="#team">👥 Our team</a>
+  </nav>
+  <div class="note"><b>Fictional demonstration only</b>No emergency services, real dispatch or verified road navigation.</div>
+</aside>
+
+<main>
+  <div class="crumbs" id="overview"><span>Exhibition › <b>Operations overview</b></span>
+    <span class="tools"><span id="conn" class="conn" role="status">Connecting…</span>
+      <button id="undo" class="btn ghost small">Undo last dispatch</button>
+      <button id="refresh" class="btn ghost small">Refresh</button>
+      <button id="newReq" class="btn primary small">Ask for help</button></span></div>
+
+  <div class="hero">
+    <span class="badge">Project Built by students of 25CS-A HITMS</span>
+    <h1>Beyond the Code</h1>
+    <p>Someone asks for help. The most urgent goes first. The nearest store sends a truck by the shortest road.</p>
+    <div class="cta"><button id="watch" class="btn big light" type="button">▶ Watch the demo</button><button id="tryIt" class="btn big outline" type="button">Try it yourself</button></div>
+    <time id="clock"></time>
+  </div>
+  <ol class="steps" id="steps">
+    <li style="--c:#e04b32"><b>Ask</b><span>Say what you need and pin your spot</span></li>
+    <li style="--c:#b97f00"><b>Queue</b><span>A priority queue puts urgent first</span></li>
+    <li style="--c:#0a6ed1"><b>Route</b><span>Dijkstra finds the nearest stocked store</span></li>
+    <li style="--c:#0b8a6a"><b>Deliver</b><span>The truck arrives and stock updates</span></li>
+  </ol>
+  <div class="warn"><span><b>Exhibition simulation.</b> Every person, request, supply count, centre and route shown is fictional sample data.</span><em>Not an emergency service</em></div>
+
+  <div class="stats" id="summary" aria-live="polite"></div>
+
+  <section class="card stage" id="network">
+    <div class="head">
+      <div><h2>The response network</h2><p>Follow the shortest sample path through the neighbourhood.</p></div>
+      <form class="finder" id="finder">
+        <label>From <select id="from"></select></label>
+        <label>To <select id="to"></select></label>
+        <button class="btn primary small">Show route</button>
+      </form>
+    </div>
+    <div class="bar-top">
+      <div class="views" role="group" aria-label="Map view">
+        <button data-v="3d" aria-pressed="true">3D city</button>
+        <button data-v="google" aria-pressed="false">Google Maps</button>
+        <button data-v="map" aria-pressed="false">Pins map</button>
+      </div>
+      <button id="tour" class="btn primary small" type="button">Start auto demo</button>
+      <button id="pause" class="btn ghost small" type="button" aria-pressed="false">Pause motion</button>
+      <button id="full" class="btn ghost small" type="button">Full screen</button>
+    </div>
+    <div class="view">
+      <div id="scene" title="Drag to turn, scroll or pinch to zoom"></div>
+      <div id="map" class="off"></div>
+      <iframe id="gframe" title="Google Maps" hidden loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div id="gcard" hidden>
+        <b>Google Maps can’t load inside this online preview</b>
+        <p>It opens in a new tab here. In the project on your laptop, the map shows right in this box.</p>
+        <a id="gopen" class="btn primary" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+      <label id="satLabel" class="sat" hidden><input type="checkbox" id="sat" checked> Satellite view</label>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="routecard" id="routeCard" aria-live="polite">Pick two places, or press “Send help” on a request to see the path.</div>
+  </section>
+
+  <div class="pair">
+    <section class="card queue" id="queue">
+      <h2>Community request board</h2><p class="hint">Priority queue: most urgent first, then whoever asked first.</p>
+      <div class="tabs" role="group" aria-label="Show requests">
+        <button data-f="OPEN" aria-pressed="true">Waiting</button>
+        <button data-f="ASSIGNED" aria-pressed="false">On the way</button>
+        <button data-f="COMPLETED" aria-pressed="false">Helped</button>
+      </div>
+      <ul id="requests"></ul>
+    </section>
+    <section class="card" id="log"><h2>Delivery activity</h2><p class="hint">Sample handover log.</p><ul id="deliveries"></ul></section>
+  </div>
+
+  <section class="card" id="centres"><h2>Supply centres</h2><div id="stock" class="centres"></div></section>
+
+  <section class="card" id="lab"><h2>Algorithm lab</h2>
+    <p class="hint">Choose “From” and “To” on the network map, then watch Dijkstra settle one area at a time.</p>
+    <button class="btn primary" type="button" id="explain">Explain the algorithm</button>
+    <div id="labOut" aria-live="polite"></div>
+  </section>
+  <section class="card" id="built"><h2>How it was built</h2>
+    <p class="hint">The full project has a separate web frontend and a Java backend. This is how they connect.</p>
+    <div class="flow"><div><b>Web page</b>HTML, CSS, JavaScript, three.js</div><i>→</i><div><b>REST API</b>Spring Boot controllers</div><i>→</i><div><b>Java logic</b>Data structures and rules</div><i>→</i><div><b>MySQL</b>Requests, stock, deliveries</div></div>
+    <div class="dsa">
+      <div style="--c:#b97f00"><h3>Priority queue</h3><p>Orders waiting requests by urgency, then arrival time.</p><code>RequestPriorityQueue.java</code></div>
+      <div style="--c:#0a6ed1"><h3>Graph and Dijkstra</h3><p>Finds the lowest-cost road between two areas.</p><code>RoadGraph.java</code></div>
+      <div style="--c:#8a63d2"><h3>HashMap</h3><p>Stores each area’s neighbouring roads for quick lookup.</p><code>RoadGraph.java</code></div>
+      <div style="--c:#e04b32"><h3>Stack</h3><p>Remembers dispatches so the latest can be undone first.</p><code>UndoStack.java</code></div>
+    </div>
+  </section>
+  <section class="card squad" id="team">
+  <h2>The minds behind ResQRoute</h2>
+  <p class="hint">Three students, one mission</p>
+  <div class="crew">
+    <article style="--c:#ff6b4a">
+      <div class="face"><span>M1</span><img src="1790358033921.jpeg" alt="" onerror="this.remove()"></div>
+      <div><h3>Muhammad Adeen Zeb</h3><p>Java backend</p></div>
+    </article>
+    <article style="--c:#2fd3ff">
+      <div class="face"><span>M2</span><img src="1795237139414.jpeg" alt="" onerror="this.remove()"></div>
+      <div><h3>Sajjad Hussain Brohi</h3><p>Frontend and UI design</p></div>
+    </article>
+    <article style="--c:#c084fc">
+      <div class="face"><span>M3</span><img src="1797456773642.png" alt="" onerror="this.remove()"></div>
+      <div><h3>Muhammad Arsalan Arain</h3><p>Database (MySQL)</p></div>
+    </article>
+    <article style="--c:#34e0a1">
+  <div class="face"><span>M4</span><img src="shaheer.jpeg" alt="" onerror="this.remove()"></div>
+  <div><h3>Shaheer</h3><p>Testing</p></div>
+</article>
+<article style="--c:#ffb020">
+  <div class="face"><span>M5</span><img src="aqdas.jpeg" alt="" onerror="this.remove()"></div>
+  <div><h3>M. Aqdas</h3><p>Documentation</p></div>
+</article>
+   
+  </div>
+  <p class="guide">Assigned by <b>Sir Mohid Hassan</b></p>
+</section>
+  <footer>A HITMS student project. In a real emergency in Sindh, call 1122.</footer>
+</main>
+
+<dialog id="dlg" aria-labelledby="dh2">
+  <form id="requestForm">
+    <h2 id="dh2">Tell us what you need</h2>
+    <label>Your name <input name="requester" required maxlength="80" placeholder="e.g. Ayesha, Unit 7"></label>
+    <div class="two">
+      <label>What do you need? <select name="resourceType"><option>Water</option><option>Food Packs</option><option>First Aid</option><option>Blankets</option></select></label>
+      <label>How many? <input name="quantity" type="number" min="1" max="100000" value="10" required></label>
+    </div>
+    <div class="two">
+      <label>Area <select name="area" id="formArea"></select></label>
+      <label>People affected <input name="people" type="number" min="1" max="100000" value="5" required></label>
+    </div>
+    <div class="where">
+      <b>Where exactly are you?</b>
+      <p class="hint">Tap the map to drop your pin, or paste coordinates copied from Google Maps.</p>
+      <div id="pickMap"></div>
+      <div class="two">
+        <label>Coordinates <input id="coords" placeholder="25.3650, 68.3550"></label>
+        <button type="button" class="btn ghost" id="myLoc">Use my location</button>
+      </div>
+      <label>Landmark or address <input name="address" maxlength="200" placeholder="e.g. Unit 7, green gate near the mosque"></label>
+    </div>
+    <fieldset><legend>How urgent is it?</legend>
+      <label><input type="radio" name="priority" value="HIGH"> Urgent</label>
+      <label><input type="radio" name="priority" value="MEDIUM" checked> Soon</label>
+      <label><input type="radio" name="priority" value="LOW"> Can wait</label>
+    </fieldset>
+    <label>Anything else we should know? <textarea name="details" rows="2" maxlength="1000"></textarea></label>
+    <p id="formMsg" class="error" role="alert"></p>
+    <div class="two"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn primary">Send request</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/demo-api.js"></script>
+<script src="js/api.js"></script>
+<script src="js/map.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
